@@ -1,0 +1,10 @@
+# גרסאות ישנות שנשמרות רק במחשב
+_archive/
+
+# הגדרות מקומיות של Claude Code
+.claude/settings.local.json
+
+# קבצי מערכת
+Thumbs.db
+desktop.ini
+.DS_Store
