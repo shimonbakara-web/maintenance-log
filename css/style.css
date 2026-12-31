@@ -204,6 +204,83 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 .floor-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .floor-actions .btn { padding: 5px 9px; min-width: 34px; }
 
+/* ---------- תשתיות ולוגואים ---------- */
+.home-icon { font-size: 1.7rem; line-height: 1; color: var(--primary); }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+.type-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0;
+  background: var(--card); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 6px; font: inherit; font-size: .85rem; line-height: 1.25; cursor: pointer;
+}
+.type-tile span { max-width: 100%; overflow-wrap: anywhere; }
+.type-tile .ti { font-size: 2rem; color: var(--primary); }
+.icon-current { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.icon-current .ti { font-size: 2.4rem; color: var(--primary); display: block; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.icon-grid button {
+  height: 46px; border: 1px solid var(--border); border-radius: 10px; background: var(--card);
+  color: var(--text); font-size: 1.5rem; cursor: pointer; padding: 0;
+}
+.icon-grid button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.icon-all { margin-top: 8px; max-height: 210px; overflow-y: auto; }
+
+/* ---------- פריטים בקומות ---------- */
+.type-tile { position: relative; }
+.tile-count {
+  position: absolute; top: 6px; inset-inline-end: 6px; min-width: 22px; padding: 1px 6px;
+  border-radius: 999px; background: var(--primary); color: #fff; font-size: .75rem;
+}
+.floor-link { color: inherit; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 9px;
+  background: var(--primary-soft); color: var(--primary); font-size: .8rem;
+}
+.chip .ti { font-size: 1.25rem; }
+.item-card { display: flex; align-items: center; gap: 12px; padding: 8px; }
+.item-main {
+  flex: 1; min-width: 0; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 0 0 0 8px;
+  border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer;
+}
+.item-card .grow { flex: 1; min-width: 0; }
+.item-card .title, .item-card .sub { display: block; }
+/* צבעי סטטוס */
+.st-green { background: var(--green-soft); color: var(--green); border-color: #b9ddbb; }
+.st-gray { background: #e3e7ec; color: #4a5462; border-color: #c3cad3; }
+.st-blue { background: #d9e9fb; color: #15579c; border-color: #a5c8ee; }
+.st-purple { background: #ede4fb; color: #6527b0; border-color: #cdb4f0; }
+.st-yellow { background: #fff1b3; color: #7a5600; border-color: #ecd06a; }
+.st-red { background: #fbd5d1; color: #a81616; border-color: #eea29b; }
+.type-tile[class*="st-"] .ti { color: inherit; }
+.st-green .tile-count { background: var(--green); }
+.st-gray .tile-count { background: #4a5462; }
+.st-blue .tile-count { background: #15579c; }
+.st-purple .tile-count { background: #6527b0; }
+.st-yellow .tile-count { background: #7a5600; }
+.st-red .tile-count { background: #a81616; }
+.status-btn {
+  flex-shrink: 0; width: 76px; min-height: 60px; padding: 6px 4px; border-width: 1px; border-style: solid; border-radius: 10px;
+  font: inherit; font-size: .72rem; line-height: 1.15; cursor: pointer;
+}
+.status-btn .ti { display: block; font-size: 1.6rem; }
+.status-list { display: grid; gap: 8px; }
+.status-list.two { grid-template-columns: 1fr 1fr; }
+.status-list button {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 12px; text-align: start;
+  border-width: 1px; border-style: solid; border-radius: 12px; font: inherit; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.status-list.two button { font-size: .9rem; }
+.status-list button[aria-pressed="true"] { outline: 3px solid var(--dot); outline-offset: 1px; }
+.status-list button[aria-pressed="true"]::after { content: '✔'; margin-inline-start: auto; }
+.swatch { flex-shrink: 0; width: 24px; height: 24px; border-radius: 6px; background: var(--dot); }
+.st-green { --dot: #2e9e44; }
+.st-gray { --dot: #7b8794; }
+.st-purple { --dot: #8b3fd9; }
+.st-blue { --dot: #2f7fd6; }
+.st-yellow { --dot: #f5c400; }
+.st-red { --dot: #e02b2b; }
+.pick-grid { margin-top: 10px; max-height: 55vh; overflow-y: auto; }
+
 /* ---------- Misc ---------- */
 .empty { text-align: center; color: var(--muted); padding: 28px 10px; }
 .empty .big { font-size: 2.4rem; }

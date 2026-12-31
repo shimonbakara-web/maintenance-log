@@ -24,6 +24,10 @@ async function route() {
     switch (parts[0] || 'home') {
       case 'home': await screenHome(); break;
       case 'building': await screenBuilding(parts[1]); break;
+      case 'infra': await screenInfra(); break;
+      case 'type': await screenType(parts[1]); break;
+      case 'floor': await screenPlace(null, parts[1]); break;
+      case 'general': await screenPlace(parts[1], null); break;
       default: location.hash = '#/';
     }
   } catch (err) {

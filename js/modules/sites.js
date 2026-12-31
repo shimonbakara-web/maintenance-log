@@ -20,7 +20,17 @@ async function screenHome() {
 
   const floorCount = id => floors.filter(f => f.building_id === id).length;
 
-  app().innerHTML = sites.map(site => `
+  app().innerHTML = `
+    <a class="card" href="#/infra">
+      <div class="card-row">
+        <div class="home-icon">${iconHtml('tools')}</div>
+        <div class="grow">
+          <div class="title">תשתיות</div>
+          <div class="sub">כל הסוגים והלוגואים</div>
+        </div>
+        <div class="muted">‹</div>
+      </div>
+    </a>` + sites.map(site => `
     <div class="section-title">
       <h2>📍 ${esc(site.name)}</h2>
       <div>
@@ -77,7 +87,7 @@ async function screenHome() {
     delSite: async id => {
       const s = sites.find(x => x.id === id);
       const n = buildings.filter(b => b.site_id === id).length;
-      if (!await confirmBox('מחיקת מתחם', `למחוק את "${s.name}"? יימחקו גם ${n} הבניינים שבו וכל הקומות שלהם. אי אפשר לבטל.`)) return;
+      if (!await confirmBox('מחיקת מתחם', `למחוק את "${s.name}"? יימחקו גם ${n} הבניינים שבו, וכל הקומות והתשתיות שלהם. אי אפשר לבטל.`)) return;
       await q(sb.from('sites').delete().eq('id', id));
       toast('המתחם נמחק');
       route();

@@ -19,16 +19,21 @@ function parseFloorFields(v) {
 }
 
 async function screenBuilding(id) {
-  const [b, floorsAll, buildings] = await Promise.all([
+  const [b, floorsAll, buildings, itemsAll, types] = await Promise.all([
     q(sb.from('buildings').select('*').eq('id', id).single()),
     q(sb.from('floors').select('*').order('level')),
     q(sb.from('buildings').select('id,name,site_id').order('created_at')),
+    q(sb.from('assets').select('id,name,asset_type_id,building_id,floor_id,status')),
+    q(sb.from('asset_types').select('*')),
   ]);
   setPage({ title: b.name, back: '#/' });
 
   // סדר מלמטה למעלה (bottomUp), ובתצוגה הופכים - הקומה העליונה למעלה, כמו בבניין אמיתי
   const bottomUp = floorsAll.filter(f => f.building_id === id);
   const topDown = [...bottomUp].reverse();
+  const items = itemsAll.filter(i => i.building_id === id);
+  const general = items.filter(i => !i.floor_id);
+  const onFloor = fid => items.filter(i => i.floor_id === fid);
   const others = buildings.filter(x => x.id !== id);
   const countIn = bid => floorsAll.filter(f => f.building_id === bid).length;
   const maxLevel = bottomUp.length ? bottomUp[bottomUp.length - 1].level : -1;
@@ -44,6 +49,17 @@ async function screenBuilding(id) {
       <button class="btn small danger" data-act="delBuilding">🗑 מחיקה</button>
     </div>
 
+    <a class="card" href="#/general/${id}">
+      <div class="card-row">
+        <div class="home-icon">${iconHtml('building-skyscraper')}</div>
+        <div class="grow">
+          <div class="title">${GENERAL_LABEL}</div>
+          ${general.length ? iconChips(types, general) : '<div class="sub">תשתיות שלא שייכות לקומה אחת</div>'}
+        </div>
+        <div class="muted">‹</div>
+      </div>
+    </a>
+
     <div class="section-title">
       <h2>קומות ${bottomUp.length ? `<span class="muted small">(${bottomUp.length})</span>` : ''}</h2>
       ${bottomUp.length && others.length ? '<button class="btn small" data-act="copyFloors">⧉ העתקה לבניינים אחרים</button>' : ''}
@@ -56,10 +72,11 @@ async function screenBuilding(id) {
           <div class="drag-handle" title="גרירה לשינוי הסדר" aria-label="גרירה">⠿</div>
           ${hasNumber(f) ? `<div class="floor-num" title="מספר קומה">${f.number}</div>`
             : '<div class="floor-num empty" title="בלי מספר">–</div>'}
-          <div class="grow">
-            <div class="title">${esc(floorLabel(f))}</div>
+          <a class="grow floor-link" href="#/floor/${f.id}">
+            <div class="title">${esc(floorLabel(f))} <span class="muted">‹</span></div>
             ${f.notes ? `<div class="sub">${esc(f.notes)}</div>` : ''}
-          </div>
+            ${onFloor(f.id).length ? iconChips(types, onFloor(f.id)) : ''}
+          </a>
           <div class="floor-actions">
             <button class="btn small" data-act="editFloor" data-id="${f.id}" title="עריכה">✎</button>
             <button class="btn small danger" data-act="delFloor" data-id="${f.id}" title="מחיקה">🗑</button>
@@ -158,7 +175,7 @@ async function screenBuilding(id) {
 
     delFloor: async fid => {
       const f = bottomUp.find(x => x.id === fid);
-      if (!await confirmBox('מחיקת קומה', `למחוק את "${floorLabel(f)}"?`)) return;
+      if (!await confirmBox('מחיקת קומה', `למחוק את "${floorLabel(f)}"?${onFloor(fid).length ? ` הפריטים שבה (${onFloor(fid).length}) יעברו ל"${GENERAL_LABEL}".` : ''}`)) return;
       await q(sb.from('floors').delete().eq('id', fid));
       toast('הקומה נמחקה');
       route();
@@ -177,7 +194,7 @@ async function screenBuilding(id) {
     }),
 
     delBuilding: async () => {
-      if (!await confirmBox('מחיקת בניין', `למחוק את "${b.name}"${bottomUp.length ? ` ואת ${bottomUp.length} הקומות שלו` : ''}? אי אפשר לבטל.`)) return;
+      if (!await confirmBox('מחיקת בניין', `למחוק את "${b.name}"${bottomUp.length ? ` ואת ${bottomUp.length} הקומות שלו` : ''}?${items.length ? ` יימחקו גם ${items.length} הפריטים שבו.` : ''} אי אפשר לבטל.`)) return;
       await q(sb.from('buildings').delete().eq('id', id));
       toast('הבניין נמחק');
       location.hash = '#/';
@@ -185,7 +202,7 @@ async function screenBuilding(id) {
 
     copyFloors: () => openForm({
       title: 'העתקת קומות',
-      intro: `${bottomUp.length} הקומות של "${esc(b.name)}" יועתקו לבניינים שתסמן. <b>אם בבניין כבר יש קומות, הן יוחלפו.</b>`,
+      intro: `${bottomUp.length} הקומות של "${esc(b.name)}" יועתקו לבניינים שתסמן. <b>אם בבניין כבר יש קומות, הן יוחלפו, והפריטים שבהן יעברו ל"${GENERAL_LABEL}".</b> התשתיות עצמן לא מועתקות.`,
       fields: others.map(o => ({
         name: 'b_' + o.id, type: 'checkbox',
         label: o.name + (countIn(o.id) ? ` (יש בו ${countIn(o.id)} קומות, יוחלפו)` : ''),
