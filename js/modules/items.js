@@ -36,15 +36,16 @@ const floorFull = f => hasNumber(f) && f.name ? `\u200E${f.number} · ${f.name}`
 
 // כל מה שצריך כדי להציג פריטים ולבחור להם מיקום
 async function loadPlaces() {
-  const [types, buildings, floors, items] = await Promise.all([
+  const [types, buildings, floors, items, expiries] = await Promise.all([
     q(sb.from('asset_types').select('*')),
     q(sb.from('buildings').select('*').order('created_at')),
     q(sb.from('floors').select('*').order('level', { ascending: false })), // מלמעלה למטה
     q(sb.from('assets').select('*')),
+    q(sb.from('asset_events').select('asset_id,field_id,event_date,valid_until,created_at')),
   ]);
   types.sort(byHebrew);
   items.sort(byHebrew);
-  return { types, buildings, floors, items };
+  return { types, buildings, floors, items, expiries };
 }
 
 const typeOf = (types, item) => types.find(t => t.id === item.asset_type_id) ?? { id: '', name: 'בלי סוג', icon: ICON_FALLBACK };
@@ -66,14 +67,15 @@ function iconChips(types, items) {
     <span class="chip st-${worstStatus(g.items)[1]}" title="${worstStatus(g.items)[2]}">${iconHtml(typeIcon(g.type))}<span>${esc(g.type.name)}${g.items.length > 1 ? ` <b>${g.items.length}</b>` : ''}</span></span>`).join('')}</div>`;
 }
 
-const itemCard = (it, icon, sub) => `
+// כרטיס פריט ברשימה: הלוגו משנה סטטוס, השם פותח את תעודת הזהות
+const itemCard = (it, icon, sub, extra = '') => `
   <div class="card item-card">
     <button class="status-btn st-${statusOf(it)[1]}" data-act="setStatus" data-id="${it.id}"
       aria-label="שינוי סטטוס של ${esc(it.name)}, עכשיו: ${statusOf(it)[2]}">${iconHtml(icon)}<span>${statusOf(it)[2]}</span></button>
-    <button class="item-main" data-act="editItem" data-id="${it.id}">
-      <span class="grow"><span class="title">${esc(it.name)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}</span>
-      <span class="muted">✎</span>
-    </button>
+    <a class="item-main" href="#/item/${it.id}">
+      <span class="grow"><span class="title">${esc(it.name)}</span>${sub ? `<span class="sub">${esc(sub)}</span>` : ''}${extra}</span>
+      <span class="muted">‹</span>
+    </a>
   </div>`;
 
 // כפתורי הסטטוסים: קוביית צבע ושם, על רקע באותו צבע
@@ -81,7 +83,7 @@ const statusButtons = current => STATUSES.map(([value, color, label]) => `
   <button type="button" class="st-${color}" data-status="${value}" aria-pressed="${value === current}">
     <span class="swatch" aria-hidden="true"></span><span>${label}</span></button>`).join('');
 
-// שינוי סטטוס מהיר:לחיצה על הלוגו, ואז על הצבע
+// שינוי סטטוס מהיר: לחיצה על הלוגו, ואז על הצבע
 function openStatusPicker(item) {
   openForm({ title: item.name, fields: [], onSubmit: async () => {} });
   const form = $('#modalRoot form');
@@ -130,13 +132,12 @@ async function screenPlace(buildingId, floorId) {
     ${floor ? '' : '<div class="muted small" style="margin-bottom:10px">תשתיות ששייכות לבניין כולו ולא לקומה אחת</div>'}
     ${here.length ? groupByType(types, here).map(g => `
       <div class="section-title"><h2>${esc(g.type.name)} <span class="muted small">(${g.items.length})</span></h2></div>
-      ${g.items.map(it => itemCard(it, typeIcon(g.type), it.notes)).join('')}`).join('')
+      ${g.items.map(it => itemCard(it, typeIcon(g.type), it.notes, expiryNote(data.expiries, it.id))).join('')}`).join('')
     : emptyBox('🧰', 'עדיין לא נוספו כאן תשתיות.')}
     <div class="actions"><button class="btn primary" data-act="addItem">+ הוספת תשתית</button></div>`;
 
   bindActions({
     addItem: () => pickType(types, type => openItemForm(data, { type, buildingId: building.id, floorId: floor?.id })),
-    editItem: id => openItemForm(data, { item: items.find(i => i.id === id) }),
     setStatus: id => openStatusPicker(items.find(i => i.id === id)),
   });
 }
@@ -166,13 +167,12 @@ async function screenType(id) {
           <h2>${KIND_ICON[b.kind] ?? '🏢'} ${esc(b.name)} ${list.length ? `<span class="muted small">(${list.length})</span>` : ''}</h2>
           <button class="btn small" data-act="addItem" data-id="${b.id}">+ הוספה</button>
         </div>
-        ${list.map(it => itemCard(it, typeIcon(type), [placeName(it), it.notes].filter(Boolean).join(' · '))).join('')
+        ${list.map(it => itemCard(it, typeIcon(type), [placeName(it), it.notes].filter(Boolean).join(' · '), expiryNote(data.expiries, it.id))).join('')
           || '<div class="muted small">אין עדיין</div>'}`;
     }).join('') : emptyBox('🏢', 'קודם צריך להוסיף בניין במסך הראשי.')}`;
 
   bindActions({
     addItem: buildingId => openItemForm(data, { type, buildingId }),
-    editItem: itemId => openItemForm(data, { item: items.find(i => i.id === itemId) }),
     setStatus: itemId => openStatusPicker(items.find(i => i.id === itemId)),
     editType: () => editType(type, types, mine.length),
   });
@@ -250,19 +250,12 @@ function openItemForm({ types, buildings, floors, items }, { item, type, buildin
     $$('.status-list button', form).forEach(b => b.setAttribute('aria-pressed', b === btn));
   };
 
-  if (item) {
-    const del = document.createElement('button');
-    del.type = 'button';
-    del.className = 'btn danger';
-    del.textContent = 'מחיקה';
-    del.onclick = async () => {
-      if (!await confirmBox('מחיקת פריט', `למחוק את "${item.name}"? אי אפשר לבטל.`)) return;
-      await q(sb.from('assets').delete().eq('id', item.id));
-      toast('הפריט נמחק');
-      route();
-    };
-    $('.actions', form).appendChild(del);
-  }
+  if (item) addDeleteButton(async () => {
+    if (!await confirmBox('מחיקת פריט', `למחוק את "${item.name}" ואת כל תעודת הזהות שלו? אי אפשר לבטל. מסמכים שקושרו אליו יישארו במסך "מסמכים".`)) return;
+    await q(sb.from('assets').delete().eq('id', item.id));
+    toast('הפריט נמחק');
+    location.hash = itemBack ?? `#/building/${item.building_id}`;
+  });
 }
 
 // שמות לפריטים חדשים: מספור רק כשיש יותר מאחד, או כשהשם כבר תפוס בבניין

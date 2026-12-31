@@ -30,6 +30,26 @@ async function screenHome() {
         </div>
         <div class="muted">‹</div>
       </div>
+    </a>
+    <a class="card" href="#/vendors">
+      <div class="card-row">
+        <div class="home-icon">${iconHtml('phone-call')}</div>
+        <div class="grow">
+          <div class="title">חברות ואנשי קשר</div>
+          <div class="sub">טלפונים של ספקים, טכנאים ובודקים</div>
+        </div>
+        <div class="muted">‹</div>
+      </div>
+    </a>
+    <a class="card" href="#/documents">
+      <div class="card-row">
+        <div class="home-icon">${iconHtml('file-text')}</div>
+        <div class="grow">
+          <div class="title">מסמכים</div>
+          <div class="sub">חשבוניות, הצעות מחיר ותסקירים</div>
+        </div>
+        <div class="muted">‹</div>
+      </div>
     </a>` + sites.map(site => `
     <div class="section-title">
       <h2>📍 ${esc(site.name)}</h2>

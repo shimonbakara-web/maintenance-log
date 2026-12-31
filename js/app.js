@@ -28,6 +28,9 @@ async function route() {
       case 'type': await screenType(parts[1]); break;
       case 'floor': await screenPlace(null, parts[1]); break;
       case 'general': await screenPlace(parts[1], null); break;
+      case 'item': await screenItem(parts[1]); break;
+      case 'vendors': await screenVendors(); break;
+      case 'documents': await screenDocuments(); break;
       default: location.hash = '#/';
     }
   } catch (err) {

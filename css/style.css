@@ -291,3 +291,33 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary-sof
 .loading { text-align: center; padding: 40px; color: var(--muted); }
 .section-title { display: flex; align-items: center; justify-content: space-between; }
 .section-title h2 { margin-bottom: 8px; }
+
+/* ---------- תעודת זהות וחברות ---------- */
+a.item-main { text-decoration: none; }
+.event-line { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px; }
+.event-line .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.older { margin-top: 10px; }
+.older summary { cursor: pointer; color: var(--primary); font-size: .88rem; padding: 6px 0; }
+.detail-list dd { overflow-wrap: anywhere; font-weight: 500; }
+.phone { display: inline-block; padding: 6px 0; font-weight: 500; }
+.field-list { display: grid; gap: 8px; }
+.field-list .btn { justify-content: flex-start; }
+.card > .detail-list { margin: 0; }
+
+/* ---------- שכפול תעודת זהות ---------- */
+.copy-head { margin-top: 20px; }
+.modal .section-title { margin-top: 18px; }
+.copy-building { font-weight: 700; margin-top: 10px; }
+.modal .check { padding: 6px 0; margin: 0; font-size: .95rem; }
+.modal .check input { width: 20px; height: 20px; flex-shrink: 0; }
+.modal .check span { min-width: 0; overflow-wrap: anywhere; }
+.copy-over { border-top: 1px solid var(--border); margin-top: 10px; padding-top: 6px; }
+.history > .event-line:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* ---------- מסמכים ---------- */
+.doc-open {
+  display: block; width: 100%; padding: 8px 0; border: 0; background: none; font: inherit; font-weight: 700;
+  color: var(--primary); text-align: start; cursor: pointer; overflow-wrap: anywhere;
+}
+.pick-building { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.modal .sub-check { margin-inline-start: 30px; }

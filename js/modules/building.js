@@ -19,10 +19,9 @@ function parseFloorFields(v) {
 }
 
 async function screenBuilding(id) {
-  const [b, floorsAll, buildings, itemsAll, types] = await Promise.all([
+  const [b, floorsAll, itemsAll, types] = await Promise.all([
     q(sb.from('buildings').select('*').eq('id', id).single()),
     q(sb.from('floors').select('*').order('level')),
-    q(sb.from('buildings').select('id,name,site_id').order('created_at')),
     q(sb.from('assets').select('id,name,asset_type_id,building_id,floor_id,status')),
     q(sb.from('asset_types').select('*')),
   ]);
@@ -34,8 +33,6 @@ async function screenBuilding(id) {
   const items = itemsAll.filter(i => i.building_id === id);
   const general = items.filter(i => !i.floor_id);
   const onFloor = fid => items.filter(i => i.floor_id === fid);
-  const others = buildings.filter(x => x.id !== id);
-  const countIn = bid => floorsAll.filter(f => f.building_id === bid).length;
   const maxLevel = bottomUp.length ? bottomUp[bottomUp.length - 1].level : -1;
   const minLevel = bottomUp.length ? bottomUp[0].level : 1;
   const numbers = bottomUp.filter(hasNumber).map(f => f.number);
@@ -62,7 +59,7 @@ async function screenBuilding(id) {
 
     <div class="section-title">
       <h2>קומות ${bottomUp.length ? `<span class="muted small">(${bottomUp.length})</span>` : ''}</h2>
-      ${bottomUp.length && others.length ? '<button class="btn small" data-act="copyFloors">⧉ העתקה לבניינים אחרים</button>' : ''}
+      ${bottomUp.length || items.length ? '<button class="btn small" data-act="copyBuilding">⧉ העתקה לבניינים אחרים</button>' : ''}
     </div>
 
     ${topDown.length > 1 ? '<div class="muted small" style="margin:-4px 0 8px">לשינוי הסדר: תפוס את ⠿ וגרור למעלה או למטה</div>' : ''}
@@ -200,23 +197,6 @@ async function screenBuilding(id) {
       location.hash = '#/';
     },
 
-    copyFloors: () => openForm({
-      title: 'העתקת קומות',
-      intro: `${bottomUp.length} הקומות של "${esc(b.name)}" יועתקו לבניינים שתסמן. <b>אם בבניין כבר יש קומות, הן יוחלפו, והפריטים שבהן יעברו ל"${GENERAL_LABEL}".</b> התשתיות עצמן לא מועתקות.`,
-      fields: others.map(o => ({
-        name: 'b_' + o.id, type: 'checkbox',
-        label: o.name + (countIn(o.id) ? ` (יש בו ${countIn(o.id)} קומות, יוחלפו)` : ''),
-      })),
-      submitLabel: 'העתקה',
-      onSubmit: async v => {
-        const targets = others.filter(o => v['b_' + o.id]);
-        if (!targets.length) { toast('לא סימנת אף בניין', 'error'); throw new Error('none'); }
-        for (const t of targets) {
-          await q(sb.from('floors').delete().eq('building_id', t.id));
-          await q(sb.from('floors').insert(bottomUp.map(f => ({ building_id: t.id, number: f.number, name: f.name, level: f.level, notes: f.notes }))));
-        }
-        toast(`הקומות הועתקו ל-${targets.length} בניינים ✔`);
-      },
-    }),
+    copyBuilding: () => openBuildingCopy(b),
   });
 }
